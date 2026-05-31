@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Otomatisasi Klasifikasi Produk - Brand Scanner AI</title>
+    <!-- Tailwind CSS untuk Desain Antarmuka Premium -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Premium untuk Tipografi Berkelas -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <!-- TensorFlow.js & Teachable Machine Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+      body {
+        font-family: "Montserrat", sans-serif;
+      }
+      .font-ck-logo {
+        font-family: "Playfair Display", serif;
+      }
+      #webcam-container canvas {
+        border-radius: 1rem;
+        width: 100% !important;
+        height: auto !important;
+        max-width: 440px;
+        margin: 0 auto;
+        transform: scaleX(1);
+      }
+      /* Efek mirror hanya untuk kamera depan */
+      .mirror-canvas canvas {
+        transform: scaleX(-1) !important;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 min-h-screen antialiased text-slate-800">
+    <!-- Header Banner Premium Black & White Style -->
+    <header
+      class="bg-zinc-950 py-24 px-6 shadow-2xl relative overflow-hidden border-b border-zinc-900"
+    >
+      <div
+        class="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.01),transparent)] pointer-events-none"
+      ></div>
+      <div class="max-w-6xl mx-auto text-center relative z-10">
+        <div
+          class="font-sans font-medium tracking-[0.45em] uppercase text-white text-3xl md:text-5xl mb-6 pl-[0.45em]"
+        >
+          CHARLES &amp; KEITH
+        </div>
+        <h1
+          class="text-xs md:text-sm font-semibold tracking-[0.2em] uppercase text-zinc-300 mb-6"
+        >
+          Otomatisasi Identifikasi Produk
+        </h1>
+        <div class="w-12 h-[1px] bg-zinc-800 mx-auto mb-6"></div>
+        <p
+          class="text-zinc-400 text-xs md:text-sm max-w-md mx-auto font-light leading-relaxed"
+        >
+          Gunakan kamera atau unggah foto untuk mendeteksi kode artikel, warna,
+          dan detail harga produk secara langsung.
+        </p>
+      </div>
+    </header>
+
+    <!-- Konten Utama Dashboard -->
+    <main class="max-w-6xl mx-auto -mt-10 px-4 pb-20 relative z-20">
+      <div
+        class="bg-white rounded-3xl shadow-xl p-6 md:p-10 border border-slate-100"
+      >
+        <!-- Panel Navigasi & Aksi -->
+        <div class="flex flex-wrap justify-center gap-4 mb-10">
+          <button
+            onclick="openWebcam()"
+            id="btn-open-camera"
+            class="flex items-center px-6 py-3.5 bg-zinc-900 hover:bg-black active:scale-95 text-white font-semibold text-sm tracking-wider uppercase rounded-xl shadow-lg shadow-zinc-900/10 transition duration-150"
+          >
+            <svg
+              class="w-5 h-5 mr-2.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+              ></path>
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+              ></path>
+            </svg>
+            Buka Kamera Scan
+          </button>
+
+          <label
+            class="flex items-center px-6 py-3.5 bg-zinc-100 hover:bg-zinc-200 active:scale-95 text-zinc-900 font-semibold text-sm tracking-wider uppercase rounded-xl border border-zinc-200 cursor-pointer transition duration-150"
+          >
+            <svg
+              class="w-5 h-5 mr-2.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              ></path>
+            </svg>
+            Unggah File Foto
+            <input
+              type="file"
+              id="file-input"
+              accept="image/*"
+              class="hidden"
+              onchange="handleFileUpload(event)"
+            />
+          </label>
+        </div>
+
+        <!-- Grid Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- KOLOM KIRI: Input & Viewfinder Kamera -->
+          <div
+            class="lg:col-span-5 relative bg-slate-50 rounded-2xl p-4 min-h-[360px] flex flex-col items-center justify-center border-2 border-dashed border-slate-200 overflow-hidden shadow-inner"
+          >
+            <!-- Animasi Pengunduhan Model AI -->
+            <div
+              id="loading-model"
+              class="hidden text-center text-slate-500 py-10"
+            >
+              <div
+                class="animate-spin rounded-full h-12 w-12 border-4 border-slate-200 border-t-zinc-900 mx-auto mb-4"
+              ></div>
+              <p class="font-semibold text-sm">
+                Menghubungkan ke Mesin Klasifikasi AI...
+              </p>
+              <p class="text-xs text-slate-400 mt-1">
+                Harap tunggu beberapa detik.
+              </p>
+            </div>
+
+            <!-- Tempat Canvas Live Kamera -->
+            <div id="webcam-container" class="w-full hidden"></div>
+
+            <!-- Tempat Pratinjau Foto yang Diunggah -->
+            <img
+              id="image-preview"
+              class="max-w-full h-auto max-h-[380px] rounded-xl hidden shadow-md object-contain border border-slate-200"
+              alt="Pratinjau Unggahan"
+            />
+
+            <!-- Tampilan Awal saat Kosong -->
+            <div
+              id="placeholder-text"
+              class="text-slate-400 text-center px-6 py-12"
+            >
+              <div
+                id="placeholder-icon-container"
+                class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-200/60"
+              >
+                <svg
+                  class="w-8 h-8 text-slate-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.5"
+                    d="M12 4v16m8-8H4"
+                  ></path>
+                </svg>
+              </div>
+              <p
+                id="placeholder-title"
+                class="font-semibold text-slate-600 mb-1 text-sm"
+              >
+                Media Masukan Kosong
+              </p>
+              <p id="placeholder-desc" class="text-xs max-w-xs mx-auto">
+                Silakan pilih metode ambil foto langsung dengan kamera atau
+                mengunggah berkas foto produk.
+              </p>
+            </div>
+
+            <!-- Tombol Navigasi Kamera Terintegrasi -->
+            <div
+              id="camera-controls"
+              class="hidden absolute bottom-6 left-0 right-0 flex justify-center gap-3 px-4"
+            >
+              <button
+                onclick="switchCamera()"
+                class="p-3.5 bg-slate-900/95 hover:bg-slate-800 text-white rounded-full shadow-xl transition-all border border-slate-700 backdrop-blur-md active:scale-95"
+                title="Ubah Kamera Depan/Belakang"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  ></path>
+                </svg>
+              </button>
+              <button
+                id="btn-capture"
+                onclick="takePicture()"
+                class="px-8 py-3 bg-zinc-900 hover:bg-black text-white font-bold rounded-full shadow-xl tracking-wider text-xs uppercase border border-zinc-700 transition-all transform active:scale-95"
+              >
+                AMBIL GAMBAR
+              </button>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN: Detail Informasi Hasil Analisis -->
+          <div
+            class="lg:col-span-7 bg-slate-100/50 rounded-2xl p-6 md:p-8 border border-slate-200/60"
+          >
+            <h3
+              class="text-sm font-bold text-slate-700 mb-6 flex items-center border-b pb-4 border-slate-200 uppercase tracking-widest"
+            >
+              <svg
+                class="w-5 h-5 mr-2.5 text-zinc-900"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                ></path>
+              </svg>
+              Hasil Deteksi &amp; Informasi Spesifik
+            </h3>
+
+            <div id="result-display" class="flex flex-col">
+              <!-- Pesan Menunggu Input -->
+              <div
+                id="default-message"
+                class="text-slate-400 italic py-20 text-center text-sm"
+              >
+                Menunggu pengambilan gambar atau berkas foto produk untuk
+                melangsungkan analisis otomatis...
+              </div>
+
+              <!-- Kontainer Hasil Analisis (Akan muncul saat deteksi selesai) -->
+              <div id="prediction-content" class="hidden space-y-6">
+                <!-- GAMBAR VISUAL ASSET PRODUK DI BAGIAN ATAS - DIUBAH MENJADI ASPEK RASIO 1:1 (KOTAK SEMPURNA) -->
+                <div
+                  class="w-full max-w-[320px] aspect-square mx-auto rounded-2xl overflow-hidden bg-white border border-slate-200/80 flex flex-col items-center justify-center relative shadow-sm"
+                >
+                  <img
+                    id="product-visual-img"
+                    src=""
+                    alt="Gambar Visual Produk"
+                    class="object-cover w-full h-full hidden"
+                  />
+
+                  <!-- Placeholder Elemen Jika Gambar .png Tidak Ditemukan -->
+                  <div
+                    id="product-visual-placeholder"
+                    class="text-center p-6 flex flex-col items-center justify-center"
+                  >
+                    <div
+                      class="w-16 h-16 bg-slate-50 text-slate-500 rounded-full flex items-center justify-center mb-3"
+                    >
+                      <svg
+                        class="h-8 w-8"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="1.5"
+                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                        ></path>
+                      </svg>
+                    </div>
+                    <span
+                      class="text-xs font-bold text-zinc-900 uppercase tracking-widest mb-1"
+                      >Aset Visual Produk</span
+                    >
+                    <span class="text-xs text-slate-400"
+                      >Berkas gambar tidak ditemukan di sistem lokal, silakan
+                      letakkan pada path:</span
+                    >
+                    <span
+                      id="product-img-path-info"
+                      class="text-xs font-mono font-bold text-slate-700 mt-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg"
+                      >path/gambar.png</span
+                    >
+                  </div>
+                </div>
+
+                <!-- Header Klasifikasi Utama -->
+                <div
+                  class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm"
+                >
+                  <div>
+                    <span
+                      class="text-xs text-zinc-500 font-bold uppercase tracking-wider"
+                      >Kategori Terdeteksi</span
+                    >
+                    <h2
+                      id="best-class"
+                      class="text-xl md:text-2xl font-bold text-zinc-900 mt-1 tracking-tight"
+                    >
+                      -
+                    </h2>
+                  </div>
+                  <div
+                    class="bg-zinc-100 border border-zinc-200 rounded-xl py-2 px-4 inline-flex items-center self-start sm:self-center"
+                  >
+                    <span class="text-xs font-semibold text-zinc-600 mr-2.5"
+                      >Akurasi:</span
+                    >
+                    <span
+                      id="best-accuracy"
+                      class="text-lg font-bold text-zinc-950"
+                      >0%</span
+                    >
+                  </div>
+                </div>
+
+                <!-- Informasi Spesifikasi Atribut Produk -->
+                <div
+                  class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
+                >
+                  <table class="min-w-full divide-y divide-slate-100">
+                    <tbody class="divide-y divide-slate-100">
+                      <tr>
+                        <td
+                          class="px-5 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest w-1/3 bg-slate-50/50"
+                        >
+                          Kode Artikel
+                        </td>
+                        <td
+                          id="td-kode"
+                          class="px-5 py-4 text-sm font-mono font-semibold text-zinc-950"
+                        >
+                          -
+                        </td>
+                      </tr>
+                      <tr>
+                        <td
+                          class="px-5 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest bg-slate-50/50"
+                        >
+                          Pilihan Warna
+                        </td>
+                        <td
+                          id="td-warna"
+                          class="px-5 py-4 text-sm font-medium text-slate-800"
+                        >
+                          -
+                        </td>
+                      </tr>
+                      <tr>
+                        <td
+                          class="px-5 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest bg-slate-50/50"
+                        >
+                          Estimasi Harga
+                        </td>
+                        <td
+                          id="td-harga"
+                          class="px-5 py-4 text-base font-semibold text-rose-600"
+                        >
+                          -
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="mt-8 text-center text-slate-400 text-xs italic">
+        *Pastikan produk berada di bawah pencahayaan yang cukup agar akurasi
+        pemindaian optimal.
+      </footer>
+    </main>
+
+    <script type="text/javascript">
+      // Tautan model Teachable Machine Anda
+      const URL = "https://teachablemachine.withgoogle.com/models/fiT4wQyCg/";
+
+      let model, webcam, maxPredictions;
+      let isWebcamMode = false;
+      let currentFacingMode = "environment"; // Mengutamakan kamera belakang HP
+
+      // DATABASE PRODUK (Nama kategori Teachable Machine diletakkan di sini dengan format huruf kecil)
+      const PRODUCT_DATABASE = {
+        "bucket bag": {
+          kode: "CK2- 10701618",
+          warna: "Deep Olive, Chocolate, Black. (3)",
+          harga: "Rp. 1.599.000",
+          imgSrc: "images/bucket-bag.png",
+        },
+        "midori bag": {
+          kode: "CK2- 30271628",
+          warna: "Noir, Cream, Burgundy. (3)",
+          harga: "Rp. 1.899.000",
+          imgSrc: "images/midori-bag.png",
+        },
+        "calla bag": {
+          kode: "CK2- 30671662",
+          warna: "Dark Moss, Taupe, Espresso Brown. (3)",
+          harga: "Rp. 1.699.000",
+          imgSrc: "images/calla-bags.png",
+        },
+        "adallyn bag": {
+          kode: "CK2- 50701598",
+          warna: "Dusted Oat, Burgundy, Black. (3)",
+          harga: "Rp. 1.599.000",
+          imgSrc: "images/adallyn-bag.png",
+        },
+        "lando shoe": {
+          kode: "CK1- 60580331",
+          warna: "Biggie, Black Patten. (2)",
+          harga: "Rp. 1.699.000",
+          imgSrc: "images/lando-shoe.png",
+        },
+        "iveyt shoe": {
+          kode: "CK1- 60190352",
+          warna: "Back, Cream. (2)",
+          harga: "Rp. 1.699.000",
+          imgSrc: "images/iveyt-shoe.png",
+        },
+      };
+
+      // Pemetaan nama tampilan formal agar bentuk visual rapi dan seragam di hasil deteksi
+      const DISPLAY_NAMES = {
+        "bucket bag": "Bucket bag",
+        "midori bag": "Midori bag",
+        "calla bag": "Calla bag",
+        "adallyn bag": "Adallyn bag",
+        "lando shoe": "Lando shoe",
+        "iveyt shoe": "Iveyt shoe",
+      };
+
+      // Memuat Model AI Teachable Machine secara Lazy Loading
+      async function loadModel() {
+        if (model) return;
+        document.getElementById("loading-model").classList.remove("hidden");
+        document.getElementById("placeholder-text").classList.add("hidden");
+        try {
+          model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+          maxPredictions = model.getTotalClasses();
+          document.getElementById("loading-model").classList.add("hidden");
+        } catch (e) {
+          console.error("Gagal memuat model:", e);
+          showPlaceholderError(
+            "Gagal Mengunduh Model AI",
+            "Silakan periksa koneksi internet Anda atau hubungi admin.",
+          );
+          document.getElementById("loading-model").classList.add("hidden");
+        }
+      }
+
+      // Menampilkan pesan kesalahan di area visual placeholder secara dinamis
+      function showPlaceholderError(title, desc) {
+        const placeholder = document.getElementById("placeholder-text");
+        const icon = document.getElementById("placeholder-icon-container");
+        const titleEl = document.getElementById("placeholder-title");
+        const descEl = document.getElementById("placeholder-desc");
+
+        placeholder.classList.remove("hidden");
+        icon.className =
+          "w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-rose-100";
+        icon.innerHTML = `<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+        titleEl.innerText = title;
+        titleEl.className = "font-semibold text-rose-700 mb-1 text-sm";
+        descEl.innerText = desc;
+      }
+
+      // Beralih Lensa Kamera Depan / Belakang
+      async function switchCamera() {
+        if (webcam) {
+          await webcam.stop();
+        }
+        currentFacingMode =
+          currentFacingMode === "environment" ? "user" : "environment";
+        await openWebcam();
+      }
+
+      // Membuka Tampilan Kamera (Hanya Preview Non-Realtime)
+      async function openWebcam() {
+        await loadModel();
+        if (!model) return;
+
+        isWebcamMode = true;
+        document.getElementById("placeholder-text").classList.add("hidden");
+        document.getElementById("image-preview").classList.add("hidden");
+        document.getElementById("webcam-container").classList.remove("hidden");
+        document.getElementById("camera-controls").classList.remove("hidden");
+
+        // Sembunyikan informasi hasil sebelumnya
+        document.getElementById("prediction-content").classList.add("hidden");
+        document.getElementById("default-message").classList.remove("hidden");
+
+        // Mirror preview diaktifkan jika menggunakan kamera depan
+        const flip = currentFacingMode === "user";
+
+        // Atur gaya kelas container untuk mirror canvas
+        const container = document.getElementById("webcam-container");
+        if (flip) {
+          container.classList.add("mirror-canvas");
+        } else {
+          container.classList.remove("mirror-canvas");
+        }
+
+        webcam = new tmImage.Webcam(400, 400, flip);
+
+        try {
+          await webcam.setup({ facingMode: currentFacingMode });
+          await webcam.play();
+
+          container.innerHTML = "";
+          container.appendChild(webcam.canvas);
+
+          window.requestAnimationFrame(previewLoop);
+        } catch (err) {
+          console.error("Kamera gagal dimuat:", err);
+          isWebcamMode = false;
+          document.getElementById("camera-controls").classList.add("hidden");
+          showPlaceholderError(
+            "Kamera Gagal Dimuat",
+            "Sistem tidak dapat mengakses kamera Anda. Pastikan izin kamera telah diberikan.",
+          );
+        }
+      }
+
+      // Loop Visual untuk Frame Kamera
+      async function previewLoop() {
+        if (!isWebcamMode) return;
+        webcam.update();
+        window.requestAnimationFrame(previewLoop);
+      }
+
+      // Mengambil Foto Frame Kamera (Satu Kali Pemicu Analisis)
+      async function takePicture() {
+        if (!webcam) return;
+
+        isWebcamMode = false;
+        document.getElementById("camera-controls").classList.add("hidden");
+
+        // Lakukan prediksi dari tangkapan layar saat ini
+        await predict(webcam.canvas);
+
+        // Hentikan penangkapan kamera untuk performa optimal
+        await webcam.stop();
+      }
+
+      // Pengolahan File Gambar yang Diunggah oleh Pengguna
+      async function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Jika kamera aktif, segera matikan
+        if (isWebcamMode) {
+          isWebcamMode = false;
+          if (webcam) await webcam.stop();
+          document.getElementById("camera-controls").classList.add("hidden");
+          document.getElementById("webcam-container").classList.add("hidden");
+        }
+
+        await loadModel();
+        if (!model) return;
+
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+          const imgElement = document.getElementById("image-preview");
+          imgElement.src = e.target.result;
+          imgElement.classList.remove("hidden");
+          document.getElementById("placeholder-text").classList.add("hidden");
+          document.getElementById("webcam-container").classList.add("hidden");
+
+          imgElement.onload = async () => {
+            await predict(imgElement);
+          };
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Proses Inti Klasifikasi dan Pencarian Data Atribut Produk
+      async function predict(inputElement) {
+        const predictions = await model.predict(inputElement);
+
+        // Temukan prediksi dengan tingkat akurasi paling tinggi
+        let bestMatch = predictions[0];
+        for (let i = 1; i < predictions.length; i++) {
+          if (predictions[i].probability > bestMatch.probability) {
+            bestMatch = predictions[i];
+          }
+        }
+
+        const className = bestMatch.className;
+        const probability = (bestMatch.probability * 100).toFixed(1);
+
+        // Cocokkan teks class name secara dinamis dan case-insensitive
+        const cleanClassName = className.toLowerCase().trim();
+
+        // Logika pencocokan fleksibel agar "bucket bag" / "calla bags" / "calla bag" semuanya terpetakan secara pintar
+        const matchedKey = Object.keys(PRODUCT_DATABASE).find((key) => {
+          const cleanKey = key.toLowerCase().trim();
+          return (
+            cleanClassName.includes(cleanKey) ||
+            cleanKey.includes(cleanClassName) ||
+            cleanKey.replace(" bag", "").replace(" bags", "") ===
+              cleanClassName.replace(" bag", "").replace(" bags", "")
+          );
+        });
+
+        // Buka area tampilan informasi
+        document.getElementById("default-message").classList.add("hidden");
+        document
+          .getElementById("prediction-content")
+          .classList.remove("hidden");
+
+        // Mengatur visual teks nama kategori dengan formasi tulisan rapi (singular "bag" dan berhuruf kapital)
+        let displayClassName = className;
+        if (matchedKey && DISPLAY_NAMES[matchedKey]) {
+          displayClassName = DISPLAY_NAMES[matchedKey];
+        } else if (cleanClassName.includes("calla")) {
+          displayClassName = "Calla bag"; // Jaminan fallback singular "bag" untuk model Calla
+        }
+
+        document.getElementById("best-class").innerText = displayClassName;
+        document.getElementById("best-accuracy").innerText = probability + "%";
+
+        const visualImgElement = document.getElementById("product-visual-img");
+        const visualPlaceholder = document.getElementById(
+          "product-visual-placeholder",
+        );
+        const pathInfoElement = document.getElementById(
+          "product-img-path-info",
+        );
+
+        if (matchedKey) {
+          const productData = PRODUCT_DATABASE[matchedKey];
+
+          // Distribusikan isi ke dalam tabel detail
+          document.getElementById("td-kode").innerText = productData.kode;
+          document.getElementById("td-warna").innerText = productData.warna;
+          document.getElementById("td-harga").innerText = productData.harga;
+
+          // Kelola pemuatan Gambar Visual Produk
+          if (productData.imgSrc) {
+            visualImgElement.src = productData.imgSrc;
+            visualImgElement.classList.remove("hidden");
+            visualPlaceholder.classList.add("hidden");
+            pathInfoElement.innerText = productData.imgSrc;
+          } else {
+            visualImgElement.classList.add("hidden");
+            visualPlaceholder.classList.remove("hidden");
+            pathInfoElement.innerText = "tidak_ada_path_gambar.png";
+          }
+        } else {
+          // Konfigurasi cadangan jika model tidak terdaftar dalam basis data
+          document.getElementById("td-kode").innerText = "Tidak Terdaftar";
+          document.getElementById("td-warna").innerText = "Tidak Diketahui";
+          document.getElementById("td-harga").innerText = "-";
+
+          visualImgElement.classList.add("hidden");
+          visualPlaceholder.classList.remove("hidden");
+          pathInfoElement.innerText = "Kategori tidak terpetakan";
+        }
+      }
+
+      // Penanganan error fallback jika aset .png belum diletakkan di dalam folder lokal
+      document.getElementById("product-visual-img").onerror = function () {
+        this.classList.add("hidden");
+        document
+          .getElementById("product-visual-placeholder")
+          .classList.remove("hidden");
+      };
+    </script>
+  </body>
+</html>
